@@ -14,8 +14,9 @@ Packaging
 ---------
 - **CHANGED** — `uv` replaces Poetry. `uv.lock` is committed and `uv sync --extra dev`
   builds the development environment; `poetry.lock` and `poetry.toml` are gone. CI uses
-  `uv sync --frozen`, so a stale lock fails the build rather than silently resolving
-  something else.
+  `uv sync --locked`, which asserts the lock is in step with `pyproject.toml` — note that
+  `--frozen` does *not*: it only skips updating the lock, so a stale one passes straight
+  through.
 - **CHANGED** — the build backend is `hatchling`. Both distribution targets are pinned
   explicitly: hatchling's default sdist is "every file VCS does not ignore", which in this
   repository means `assets/`, `tests/`, `docs/` and `samples/` — about 12 MB that has never
@@ -25,8 +26,11 @@ Packaging
   of `poetry publish --build`. The PyPI target and the release trigger are unchanged.
 - `tests/test_packaging_unit.py` is new and pins all of the above: the wheel must contain
   exactly the source tree's modules, the sdist must carry nothing but the package and its
-  metadata, both extras must survive into the built metadata, and `uv.lock` must cover the
-  whole `requires-python` range.
+  metadata, both extras must survive into the built metadata, `uv.lock` must cover the
+  whole `requires-python` range, and the lock's version must match `pyproject.toml`'s — a
+  lock left behind by a version bump otherwise reaches a release unnoticed. The release
+  workflow runs these tests between `uv build` and `uv publish`, and they fail rather than
+  skip when `CI` is set, so the guard cannot pass by being skipped.
 - The only differences from the 5.1.1 distribution's file list: the wheel's licence moves to
   hatchling's PEP 639 path (`.dist-info/licenses/LICENSE`), and the sdist gains `.gitignore`,
   which hatchling force-includes and will not let you exclude. The metadata itself is
