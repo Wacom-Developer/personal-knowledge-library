@@ -49,7 +49,7 @@ from knowledge.nel.base import (
 )
 
 __all__ = ["AsyncWacomKnowledgeService"]
-from knowledge.services import IS_OWNER_PARAM, IndexType
+from knowledge.services import IS_BULK_PARAM, IS_OWNER_PARAM, IndexType
 from knowledge.services import (
     SUBJECT_URI,
     RELATION_URI,
@@ -642,6 +642,7 @@ class AsyncWacomKnowledgeService(AsyncServiceAPIClient):
     async def import_entities(
         self,
         entities: List[ThingObject],
+        is_bulk: bool = False,
         auth_key: Optional[str] = None,
         timeout: int = DEFAULT_TIMEOUT,
     ) -> str:
@@ -651,6 +652,9 @@ class AsyncWacomKnowledgeService(AsyncServiceAPIClient):
         ----------
         entities: List[ThingObject]
             List of entities to import.
+        is_bulk: bool (Default:= False)
+            If True, the request sets ``isBulk=true`` and the service handles the file with its bulk import
+            pipeline instead of the default one.
         auth_key: Optional[str] = None
             If the auth key is set, the logged-in user (if any) will be ignored, and the auth key will be used.
         timeout: int
@@ -686,6 +690,7 @@ class AsyncWacomKnowledgeService(AsyncServiceAPIClient):
         response: ResponseData = await session.post(
             url,
             data=data,
+            params={IS_BULK_PARAM: str(is_bulk).lower()},
             timeout=timeout,
             verify_ssl=self.verify_calls,
             overwrite_auth_token=auth_key,
@@ -699,6 +704,7 @@ class AsyncWacomKnowledgeService(AsyncServiceAPIClient):
     async def import_entities_from_file(
         self,
         file_path: Path,
+        is_bulk: bool = False,
         auth_key: Optional[str] = None,
         timeout: int = DEFAULT_TIMEOUT,
     ) -> str:
@@ -708,6 +714,9 @@ class AsyncWacomKnowledgeService(AsyncServiceAPIClient):
         ----------
         file_path: Path
             Path to the file containing entities in NDJSON format.
+        is_bulk: bool (Default:= False)
+            If True, the request sets ``isBulk=true`` and the service handles the file with its bulk import
+            pipeline instead of the default one.
         auth_key: Optional[str] = None
             If the auth key is set, the logged-in user (if any) will be ignored, and the auth key will be used.
         timeout: int
@@ -742,6 +751,7 @@ class AsyncWacomKnowledgeService(AsyncServiceAPIClient):
             response: ResponseData = await session.post(
                 url,
                 data=data,
+                params={IS_BULK_PARAM: str(is_bulk).lower()},
                 timeout=timeout,
                 verify_ssl=self.verify_calls,
                 overwrite_auth_token=auth_key,

@@ -64,6 +64,7 @@ from knowledge.services import (
     DEFAULT_TIMEOUT,
     IS_OWNER_PARAM,
     PRUNE_PARAM,
+    IS_BULK_PARAM,
     DEFAULT_MAX_RETRIES,
     DEFAULT_BACKOFF_FACTOR,
     ENTITIES_TAG,
@@ -1829,6 +1830,7 @@ class WacomKnowledgeService(WacomServiceAPIClient):
     def import_entities(
         self,
         entities: List[ThingObject],
+        is_bulk: bool = False,
         auth_key: Optional[str] = None,
         timeout: int = DEFAULT_TIMEOUT,
     ) -> str:
@@ -1838,6 +1840,9 @@ class WacomKnowledgeService(WacomServiceAPIClient):
         ----------
         entities: List[ThingObject]
             List of entities to import.
+        is_bulk: bool (Default:= False)
+            If True, the request sets ``isBulk=true`` and the service handles the file with its bulk import
+            pipeline instead of the default one.
         auth_key: Optional[str] = None
             If the auth key is set, the logged-in user (if any) will be ignored, and the auth key will be used.
         timeout: int
@@ -1868,6 +1873,7 @@ class WacomKnowledgeService(WacomServiceAPIClient):
         response: Response = self.request_session.post(
             url,
             files=files,
+            params={IS_BULK_PARAM: str(is_bulk).lower()},
             timeout=timeout,
             verify=self.verify_calls,
             overwrite_auth_token=auth_key,
@@ -1880,6 +1886,7 @@ class WacomKnowledgeService(WacomServiceAPIClient):
     def import_entities_from_file(
         self,
         file_path: Path,
+        is_bulk: bool = False,
         auth_key: Optional[str] = None,
         timeout: int = DEFAULT_TIMEOUT,
     ) -> str:
@@ -1889,6 +1896,9 @@ class WacomKnowledgeService(WacomServiceAPIClient):
         ----------
         file_path: Path
             Path to the file containing entities in NDJSON format.
+        is_bulk: bool (Default:= False)
+            If True, the request sets ``isBulk=true`` and the service handles the file with its bulk import
+            pipeline instead of the default one.
         auth_key: Optional[str] = None
             If the auth key is set, the logged-in user (if any) will be ignored, and the auth key will be used.
         timeout: int
@@ -1918,6 +1928,7 @@ class WacomKnowledgeService(WacomServiceAPIClient):
             response: Response = self.request_session.post(
                 url,
                 files=files,
+                params={IS_BULK_PARAM: str(is_bulk).lower()},
                 timeout=timeout,
                 verify=self.verify_calls,
                 overwrite_auth_token=auth_key,

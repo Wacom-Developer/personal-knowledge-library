@@ -419,6 +419,9 @@ Classes
         ----------
         entities: List[ThingObject]
             List of entities to import.
+        is_bulk: bool (Default:= False)
+            If True, the request sets ``isBulk=true`` and the service handles the file with its bulk import
+            pipeline instead of the default one.
         auth_key: Optional[str] = None
             If the auth key is set, the logged-in user (if any) will be ignored, and the auth key will be used.
         timeout: int
@@ -441,6 +444,9 @@ Classes
         ----------
         file_path: Path
             Path to the file containing entities in NDJSON format.
+        is_bulk: bool (Default:= False)
+            If True, the request sets ``isBulk=true`` and the service handles the file with its bulk import
+            pipeline instead of the default one.
         auth_key: Optional[str] = None
             If the auth key is set, the logged-in user (if any) will be ignored, and the auth key will be used.
         timeout: int

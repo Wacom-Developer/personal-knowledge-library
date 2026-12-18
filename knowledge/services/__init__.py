@@ -49,6 +49,7 @@ ENTITIES_TAG: str = "entities"
 RESULT_TAG: str = "result"
 EXTERNAL_USER_ID: str = "externalUserId"
 PRUNE_PARAM: str = "prune"
+IS_BULK_PARAM: str = "isBulk"
 NEL_PARAM: str = "nelType"
 
 APPLICATION_JSON_HEADER: str = "application/json"
@@ -121,6 +122,7 @@ __all__ = [
     "EXTERNAL_USER_ID",
     "IS_OWNER_PARAM",
     "PRUNE_PARAM",
+    "IS_BULK_PARAM",
     "STATUS_FORCE_LIST",
     "DEFAULT_BACKOFF_FACTOR",
     "DEFAULT_MAX_RETRIES",
