@@ -910,12 +910,24 @@ class OntologyLifecycleFlow(TestCase):
         self.assertEqual(self.ontology.property(context, linked_to.iri).ranges, [subclass_ref])
 
         # --- ranges of a data property (XSD data types) ---
-        self.ontology.add_property_ranges(context=context, reference=code_prop, ranges=[DataPropertyType.INTEGER])
+        # Unlike the class references of an object property above, a literal range is single-valued:
+        # the service refuses a second one rather than appending it. `add` therefore only ever
+        # succeeds on a data property that has no range yet, and this one was created with STRING.
+        with self.assertRaises(WacomServiceException) as rejected:
+            self.ontology.add_property_ranges(context=context, reference=code_prop, ranges=[DataPropertyType.INTEGER])
+        response: str = rejected.exception.service_response or ""
+        logging.info("Second literal range rejected with status %s: %s", rejected.exception.status_code, response)
         self.assertEqual(
-            {entry.iri for entry in self.ontology.property(context, code_prop.iri).ranges},
-            {DataPropertyType.STRING.value, DataPropertyType.INTEGER.value},
+            rejected.exception.status_code,
+            HTTPStatus.BAD_REQUEST,
+            f"A second literal range must be reported as a bad request, not {rejected.exception.status_code}.",
         )
-        self.ontology.remove_property_ranges(context=context, reference=code_prop, ranges=[DataPropertyType.INTEGER])
+        self.assertIn(
+            "only one range is allowed",
+            response.lower(),
+            f"The service must name the constraint; it answered: {response}",
+        )
+        # The rejected add must have left the original range in place.
         self.assertEqual(
             [entry.iri for entry in self.ontology.property(context, code_prop.iri).ranges],
             [DataPropertyType.STRING.value],
