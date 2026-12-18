@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Any, Dict, Optional, Tuple
 
-import orjson
+import meteorjson
 
 from knowledge import logger
 from knowledge.services.asyncio.base import AsyncServiceAPIClient
@@ -364,7 +364,7 @@ class AsyncTokenBroker:  # pylint: disable=too-many-instance-attributes
         if raw is None:
             return None
         try:
-            payload = orjson.loads(self._cipher.decrypt(raw, key.encode("utf-8")))
+            payload = meteorjson.loads(self._cipher.decrypt(raw, key.encode("utf-8")))
             token = payload[TOKEN_FIELD]
             if not isinstance(token, str):
                 raise ValueError("Cached access token is not a string.")
@@ -462,7 +462,7 @@ class AsyncTokenBroker:  # pylint: disable=too-many-instance-attributes
         expires_at = float(claims["exp"])
         ttl = expires_at - time.time()
         if ttl > 0:
-            payload = orjson.dumps({TOKEN_FIELD: access_token, EXPIRES_FIELD: expires_at})
+            payload = meteorjson.dumps({TOKEN_FIELD: access_token, EXPIRES_FIELD: expires_at})
             await self._set(keys.access, self._cipher.encrypt(payload, keys.access.encode("utf-8")), ttl)
         elif logger:
             logger.warning("Received an already-expired access token; not caching it.")

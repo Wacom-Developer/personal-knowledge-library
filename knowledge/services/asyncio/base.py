@@ -10,7 +10,7 @@ from typing import Any, Tuple, Dict, Optional, Union, Literal, List, cast
 
 import aiohttp
 import certifi
-import orjson
+import meteorjson
 from aiohttp import ClientTimeout
 from cachetools import TTLCache
 
@@ -214,7 +214,7 @@ class AsyncSession:
         ssl_context: ssl.SSLContext = ssl.create_default_context(cafile=certifi.where())
         connector: aiohttp.TCPConnector = aiohttp.TCPConnector(ssl=ssl_context, resolver=CachedResolver())
         return aiohttp.ClientSession(
-            json_serialize=lambda x: orjson.dumps(x).decode(),
+            json_serialize=lambda x: meteorjson.dumps(x).decode(),
             timeout=client_timeout,
             connector=connector,
         )
@@ -579,7 +579,7 @@ class AsyncSession:
         ------
         aiohttp.ContentTypeError
             If the response content type is not `application/json`.
-        orjson.JSONDecodeError
+        meteorjson.JSONDecodeError
             If the response body cannot be parsed as JSON.
         Exception
             If an error occurs while decoding the response body as text after a JSON parsing failure.
@@ -590,10 +590,10 @@ class AsyncSession:
         content: Union[str, bytes, Dict[str, Any], List[Any]]
         try:
             if "json" in response.headers.get("Content-Type", "not-set").lower():
-                content = await response.json(encoding="utf-8", loads=orjson.loads)
+                content = await response.json(encoding="utf-8", loads=meteorjson.loads)
             else:
                 content = await response.read()
-        except (aiohttp.ContentTypeError, orjson.JSONDecodeError) as e:
+        except (aiohttp.ContentTypeError, meteorjson.JSONDecodeError) as e:
             if logger:
                 logger.warning(f"Failed to decode response body: {e}")
             content = await response.text(encoding="utf-8", errors="ignore")

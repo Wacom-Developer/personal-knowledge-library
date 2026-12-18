@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
 import jwt
-import orjson
+import meteorjson
 import pytest
 
 from knowledge.services.asyncio import broker as broker_module
@@ -61,7 +61,7 @@ def forge(access_token: str, expires_at: float) -> bytes:
     Only used to plant an entry the broker itself would refuse to write; every test that forges one also asserts
     the same shape is accepted, so a change to the payload format cannot leave such a test silently passing.
     """
-    return orjson.dumps({"token": access_token, "exp": expires_at})
+    return meteorjson.dumps({"token": access_token, "exp": expires_at})
 
 
 def claims_of(access_token: str) -> Dict[str, object]:

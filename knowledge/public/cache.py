@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Dict, Any
 
 import loguru
-import orjson
+import meteorjson
 
 from knowledge.public.wikidata import WikidataThing, WikidataProperty, WikidataClass
 
@@ -327,26 +327,26 @@ class WikidataCache:
         with WikidataCache.__path__objects__(cache_path).open("w", encoding="utf-8") as file:
             for thing in self.cache.values():
                 thing: WikidataThing
-                file.write(orjson.dumps(thing.__dict__()).decode("utf-8") + "\n")
+                file.write(meteorjson.dumps(thing.__dict__()).decode("utf-8") + "\n")
         # Save the property cache to a file
         with WikidataCache.__path__properties__(cache_path).open("w", encoding="utf-8") as file:
             for prop in self.property_cache.values():
                 prop: WikidataProperty
-                file.write(orjson.dumps(prop.__dict__()).decode("utf-8") + "\n")
+                file.write(meteorjson.dumps(prop.__dict__()).decode("utf-8") + "\n")
         # Save the superclass cache to a file
         with WikidataCache.__path__subclasses__(cache_path).open("w", encoding="utf-8") as file:
             for subclass in self.subclass_cache.values():
                 subclass: WikidataClass
-                file.write(orjson.dumps(subclass.as_dict()).decode("utf-8") + "\n")
+                file.write(meteorjson.dumps(subclass.as_dict()).decode("utf-8") + "\n")
         # Save the subclass cache to a file
         with WikidataCache.__path__superclasses__(cache_path).open("w", encoding="utf-8") as file:
             for superclass in self.superclass_cache.values():
                 superclass: WikidataClass
-                file.write(orjson.dumps(superclass.as_dict()).decode("utf-8") + "\n")
+                file.write(meteorjson.dumps(superclass.as_dict()).decode("utf-8") + "\n")
         # Save the redirects to a file
         with WikidataCache.__path__redirects__(cache_path).open("w", encoding="utf-8") as file:
             for requested_qid, canonical_qid in self.redirect_cache.items():
-                file.write(orjson.dumps({"qid": requested_qid, "redirect": canonical_qid}).decode("utf-8") + "\n")
+                file.write(meteorjson.dumps({"qid": requested_qid, "redirect": canonical_qid}).decode("utf-8") + "\n")
 
     def load_cache(self, cache_path: Path) -> None:
         """Loads the cache from a path.
@@ -368,7 +368,7 @@ class WikidataCache:
             with wikidata_object_path.open("r", encoding="utf-8") as file:
                 for line in file:
                     try:
-                        thing_data = orjson.loads(line)
+                        thing_data = meteorjson.loads(line)
                         thing = WikidataThing.create_from_dict(thing_data)
                         self.cache_wikidata_object(thing)
                     except Exception as e:
@@ -378,7 +378,7 @@ class WikidataCache:
             with path_property.open("r", encoding="utf-8") as file:
                 for line in file:
                     try:
-                        prop_data = orjson.loads(line)
+                        prop_data = meteorjson.loads(line)
                         prop = WikidataProperty.create_from_dict(prop_data)
                         self.cache_property(prop)
                     except Exception as e:
@@ -388,7 +388,7 @@ class WikidataCache:
             with WikidataCache.__path__subclasses__(cache_path).open("r", encoding="utf-8") as file:
                 for line in file:
                     try:
-                        subclass_data = orjson.loads(line)
+                        subclass_data = meteorjson.loads(line)
                         subclass = WikidataClass.create_from_dict(subclass_data)
                         self.subclass_cache[subclass.qid] = subclass
                     except Exception as e:
@@ -398,7 +398,7 @@ class WikidataCache:
             with superclass_path.open("r", encoding="utf-8") as file:
                 for line in file:
                     try:
-                        superclass_data = orjson.loads(line)
+                        superclass_data = meteorjson.loads(line)
                         superclass = WikidataClass.create_from_dict(superclass_data)
                         self.superclass_cache[superclass.qid] = superclass
                     except Exception as e:
@@ -419,7 +419,7 @@ class WikidataCache:
         with redirect_path.open("r", encoding="utf-8") as file:
             for line in file:
                 try:
-                    redirect_data = orjson.loads(line)
+                    redirect_data = meteorjson.loads(line)
                     self.cache_redirect(redirect_data["qid"], redirect_data["redirect"])
                 except Exception as e:
                     logger.error(f"Error loading redirect cache: {e}. Line: {line}")

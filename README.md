@@ -2275,7 +2275,7 @@ Two things are worth knowing before a large run:
 | `requests` | >=2.32.0, <3.0.0 | HTTP library |
 | `PyJWT` | >=2.10.1, <3.0.0 | JSON Web Token |
 | `rdflib` | >=7.1.0 | RDF library |
-| `orjson` | >=3.10.0 | Fast JSON library |
+| `meteorjson` | >=3.13.0, <4 | Fast JSON library (Trail of Bits' drop-in fork of `orjson`) |
 | `cachetools` | >=5.3.0 | Caching utilities |
 | `loguru` | 0.7.3 | Logging |
 | `tqdm` | >=4.65.0 | Progress bars |

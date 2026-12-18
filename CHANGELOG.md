@@ -1,3 +1,71 @@
+2026/12/18 - RELEASE 5.2.0
+==========================
+A security fix and one addition. The JSON backend moves off `orjson`, which carries five
+unpatched CVEs, to `meteorjson`. Separately, the graph service's import endpoint exposes a
+bulk mode — an `isBulk` query parameter on `POST /graph/v{version}/import` — and the SDK had
+no way to ask for it. Both import methods now take an `is_bulk` flag, in the sync and the
+async client alike.
+
+Security
+--------
+- **BREAKING (dependency)** — `orjson` is replaced by
+  [`meteorjson`](https://github.com/trailofbits/meteorjson), Trail of Bits' drop-in fork.
+  On 2026-12-10 Trail of Bits and OpenAI researchers disclosed five vulnerabilities in
+  `orjson`, and upstream has not shipped a fix: there are no published advisories on the
+  project, the newest release remains 3.13.0 from 2026-10-07, and CERT/CC
+  [VU#691395](https://kb.cert.org/vuls/id/691395) records that "the vendor has not responded
+  to multiple contact attempts or released patches". **No version of `orjson` is safe**, so
+  pinning was not an option.
+- Three of the five reached this SDK. `AsyncServiceAPIClient` parsed every PKS response with
+  `orjson.loads`, which is the attacker-reachable side of CVE-2026-111182 (key-substitution
+  cache poisoning, where two distinct JSON keys sharing a 64-bit hash can be substituted for
+  one another — the researchers' demo rewrote an admin flag) and CVE-2026-111189
+  (use-after-free). Request bodies and the Wikidata NDJSON cache were serialised with
+  `orjson.dumps`, reachable by CVE-2026-111186 and CVE-2026-120505. CVE-2026-120506 needs
+  `OPT_SERIALIZE_NUMPY`, which this SDK never passes, and so never applied.
+- The import is `meteorjson`, not the `meteorjson[orjson]` compatibility extra. That extra
+  rebinds the `orjson` module name process-wide, including for a consumer's *other*
+  dependencies. Whether to do that is an application's decision; a library has no business
+  forcing it.
+- Nothing changes in behaviour. The fork keeps an `orjson` 3.13.0 API guarantee, and the
+  swap was verified against the specific properties this SDK depends on: `dumps()` still
+  returns `bytes` (the token broker feeds it straight to `cipher.encrypt`), output is still
+  compact with non-ASCII emitted as UTF-8 rather than `\uXXXX` escapes (multilingual labels
+  would otherwise inflate), and `meteorjson.JSONDecodeError` is still a `json.JSONDecodeError`
+  subclass, so the async response handler catches what it always did. Cache files and cached
+  tokens written by an earlier release are read back unchanged.
+- **Consumers who imported `orjson` themselves**, relying on it arriving transitively through
+  this SDK, must now declare it directly — and should read the advisories above before doing
+  so.
+- `meteorjson` is explicitly a *temporary* fork: Trail of Bits commits to maintenance only
+  until **2027-05-31**. This pin has to be revisited before then, whether upstream `orjson`
+  revives, the fork becomes permanent, or the backend moves to the standard library's `json`.
+- `.pylintrc` gains `extension-pkg-allow-list=meteorjson`. `meteorjson` re-exports its API
+  from a compiled extension via `from .meteorjson import *`, which `astroid` cannot resolve
+  statically; without the allow-list every call site raised a spurious `E1101` and
+  `--fail-on=E` failed the build.
+
+Graph
+-----
+- **NEW** — `WacomKnowledgeService.import_entities`, `WacomKnowledgeService.import_entities_from_file`
+  and their `AsyncWacomKnowledgeService` counterparts accept `is_bulk: bool = False`, which
+  sets the `isBulk` query parameter on the import request. What the service does differently
+  in that mode is the service's business; the SDK only passes the flag through. The default
+  is `False`, so an untouched call site sends `isBulk=false` and behaves exactly as before.
+- The flag is serialised as `str(is_bulk).lower()` rather than handed over as a `bool`. This
+  is not cosmetic: `aiohttp`/`yarl` reject a bare `bool` in a query string with a `TypeError`,
+  so the async clients would have raised on every call had the value been passed through raw.
+- `IS_BULK_PARAM` is exported from `knowledge.services` alongside the other query-parameter
+  constants, rather than the literal being repeated at the four call sites.
+
+Compatibility
+-------------
+- `is_bulk` sits after `entities` / `file_path` and before `auth_key`, matching how the rest
+  of the SDK orders its optional arguments. Callers that passed `auth_key` **positionally** —
+  `import_entities(things, my_token)` — would now bind the token to `is_bulk`. Pass it as a
+  keyword (`auth_key=my_token`); everything in this repository's tests and samples already
+  does.
+
 2026/11/19 - RELEASE 5.1.2
 ==========================
 Almost entirely packaging — no library code changed, but one dependency range did, so read

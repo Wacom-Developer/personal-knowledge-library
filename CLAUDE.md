@@ -86,7 +86,11 @@ knowledge/
 - `mypy` is **strict** (`strict = true`, `ignore_missing_imports = true`, `disable_error_codes = ["no-untyped-def"]`). New code must type-check.
 - Pylint floor is 9.5/10 — CI fails below.
 - Logging via `loguru` (not stdlib `logging`).
-- JSON serialization via `orjson` where it appears in service code; keep it.
+- JSON serialization via `meteorjson` where it appears in service code; keep it. Do **not** reinstate
+  `orjson`: it carries five unpatched CVEs (see the 5.2.0 changelog). `meteorjson` is Trail of Bits'
+  drop-in fork, imported under its own name — the `meteorjson[orjson]` compatibility extra is
+  deliberately not used, because it rebinds the `orjson` module name process-wide and that is an
+  application's decision, not a library's to force on consumers.
 - Bump `version` in `pyproject.toml` and add a `CHANGELOG.md` entry for any release.
 
 ## Where to look first
